@@ -18,7 +18,6 @@
 
 <script>
 
-// 1️⃣ Настройка карты
 var map = L.map('map').setView([42.46, 59.61], 13);
 
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -27,7 +26,6 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 
 var apiURL = "https://sheet.best/api/sheets/your-sheet-id"; // <-- сюда вставь свой Sheet.best URL
 
-// 2️⃣ Иконки
 var trashIcon = L.icon({
   iconUrl: "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
   iconSize: [32,32]
@@ -38,7 +36,6 @@ var cleanedIcon = L.icon({
   iconSize: [32,32]
 });
 
-// 3️⃣ Функция загрузки точек с таблицы
 function loadMarkers(){
   axios.get(apiURL)
     .then(response => {
@@ -54,7 +51,6 @@ function loadMarkers(){
     });
 }
 
-// 4️⃣ Функция добавления новой точки
 map.on('click', function(e){
   var text = prompt("Опишите мусор:");
   if(!text) return;
@@ -71,7 +67,6 @@ map.on('click', function(e){
   });
 });
 
-// 5️⃣ Функция “убрано”
 function markCleaned(id){
   axios.patch(apiURL + "/" + id, {status: "cleaned"})
     .then(res => {
@@ -82,7 +77,6 @@ function markCleaned(id){
     });
 }
 
-// 6️⃣ Загружаем точки при старте
 loadMarkers();
 
 </script>
