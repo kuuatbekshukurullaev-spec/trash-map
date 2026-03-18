@@ -3,44 +3,88 @@
 <head>
 <meta charset="utf-8">
 <title>Trash Map</title>
-
 <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-
 <style>
 #map { height: 100vh; }
 </style>
-
 </head>
-
 <body>
 
 <div id="map"></div>
 
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.5/axios.min.js"></script>
+
 <script>
 
+// 1️⃣ Настройка карты
 var map = L.map('map').setView([42.46, 59.61], 13);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19
+}).addTo(map);
 
-map.on('click', function(e){
+var apiURL = "https://sheet.best/api/sheets/your-sheet-id"; // <-- сюда вставь свой Sheet.best URL
 
-var text = prompt("Опишите мусор:");
-
-L.marker(e.latlng)
-.addTo(map)
-.bindPopup(text);
-
-  map.on('click', function(e){
-
-var marker = L.marker(e.latlng).addTo(map);
-
-marker.bindPopup("Точка мусора").openPopup();
-
+// 2️⃣ Иконки
+var trashIcon = L.icon({
+  iconUrl: "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
+  iconSize: [32,32]
 });
 
-</script>
+var cleanedIcon = L.icon({
+  iconUrl: "https://maps.google.com/mapfiles/ms/icons/green-dot.png",
+  iconSize: [32,32]
+});
 
+// 3️⃣ Функция загрузки точек с таблицы
+function loadMarkers(){
+  axios.get(apiURL)
+    .then(response => {
+      response.data.forEach(item => {
+        var icon = (item.status === "dirty") ? trashIcon : cleanedIcon;
+        var marker = L.marker([item.lat, item.lng], {icon: icon}).addTo(map);
+        marker.bindPopup(
+          ${item.description} <br>
+          Статус: ${item.status} <br>
+          <button onclick="markCleaned(${item.id})">Убрано</button>
+        );
+      });
+    });
+}
+
+// 4️⃣ Функция добавления новой точки
+map.on('click', function(e){
+  var text = prompt("Опишите мусор:");
+  if(!text) return;
+
+  var data = {
+    description: text,
+    lat: e.latlng.lat,
+    lng: e.latlng.lng,
+    status: "dirty"
+  };
+
+  axios.post(apiURL, data).then(res => {
+    loadMarkers(); // перезагружаем точки
+  });
+});
+
+// 5️⃣ Функция “убрано”
+function markCleaned(id){
+  axios.patch(apiURL + "/" + id, {status: "cleaned"})
+    .then(res => {
+      map.eachLayer(layer => { 
+        if(layer._popup) map.removeLayer(layer); 
+      });
+      loadMarkers();
+    });
+}
+
+// 6️⃣ Загружаем точки при старте
+loadMarkers();
+
+</script>
 </body>
 </html>
